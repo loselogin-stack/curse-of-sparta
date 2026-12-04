@@ -144,14 +144,14 @@
         updateBannerVisibility();
       }
 
-      var buildUrl = "Build";
+      var buildUrl = "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/Build";
       var loaderUrl = buildUrl + "/UnityWebGLTest.loader.js";
       var config = {
         arguments: [],
         dataUrl: buildUrl + "/UnityWebGLTest.data.unityweb",
         frameworkUrl: buildUrl + "/UnityWebGLTest.framework.js.unityweb",
         codeUrl: buildUrl + "/UnityWebGLTest.wasm.unityweb",
-        streamingAssetsUrl: "StreamingAssets",
+        streamingAssetsUrl: "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/StreamingAssets",
         companyName: "DefaultCompany",
         productName: "AF",
         productVersion: "1.0",
@@ -159,8 +159,9 @@
         // 25.11: докачиваемые части (StreamingAssets/late — фоны, мобы, ученики) браузер теперь хранит у себя, как и основной
         // файл игры: при повторном запуске они берутся с устройства, а не качаются заново. Перед использованием сверяются
         // с сервером (must-revalidate), так что после обновления сборки старые не подставятся.
+        // 03.12: так же хранятся код игры (.wasm) и framework — при повторном запуске не качаются заново.
         cacheControl: function (url) {
-          if (url.match(/\.data/) || url.match(/\.bundle/) || url.indexOf("/late/") >= 0) return "must-revalidate";
+          if (url.match(/\.data/) || url.match(/\.wasm/) || url.match(/\.framework/) || url.match(/\.bundle/) || url.indexOf("/late/") >= 0) return "must-revalidate";
           if (url.match(/\.mp4/) || url.match(/\.wav/)) return "immutable";
           return "no-store";
         },
