@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en-us" title="">
   <head>
+    <link rel="preconnect" href="https://storage.yandexcloud.net" crossorigin>
+    <script>window.AFTop = 'https://functions.yandexcloud.net/d4e1rda1a4ddek6o7fpj';</script>
     <script>
       // 22.11: отладочная панель — только если в адресе есть afdebug=1: строки сохранения/облака/докачки и ошибки
       // выводятся поверх игры, плюс что лежит в хранилище браузера (IndexedDB /idbfs) при запуске.
@@ -76,7 +78,7 @@
           var req = indexedDB.open('/idbfs');
           req.onsuccess = function () {
             var db = req.result;
-            if (!db.objectStoreNames.contains('FILE_DATA')) { window.AFDbg('IDB: хранилище пустое'); return; }
+            if (!db.objectStoreNames.contains('FILE_DATA')) { window.AFDbg('IDB: хранилище пустое'); db.close(); return; }   // 26.12: незакрытое соединение не давало игре создать хранилище — загрузка висела в конце полосы
             var found = [], st = db.transaction('FILE_DATA', 'readonly').objectStore('FILE_DATA');
             st.openCursor().onsuccess = function (e) {
               var c = e.target.result;
@@ -95,7 +97,10 @@
     <title>AF</title>
     <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no, shrink-to-fit=yes">
     <!-- 21.11: SDK Яндекс Игр. На площадке /sdk.js отдаёт сам Яндекс; локально файла нет — игра работает без SDK. -->
-    <script src="/sdk.js"></script>
+    
+    <!-- 29.12: файлы игры упакованы сильнее, чем умеют браузеры; сюда сборка (AfPackXz) вписывает их список и распаковщик unxz.js. -->
+    <script>window.AFHasOld = true; window.AFPacked = {"Build/UnityWebGLTest-old.data": 18525229, "Build/UnityWebGLTest-old.wasm": 21319785, "Build/UnityWebGLTest.data": 18525229, "Build/UnityWebGLTest.wasm": 21113603, "StreamingAssets/late/late_art": 2102880, "StreamingAssets/late/late_bg": 2948848, "StreamingAssets/late/late_hero0": 7437744, "StreamingAssets/late/late_hero1": 9993072, "StreamingAssets/late/late_hero2": 7251456, "StreamingAssets/late/late_main": 10178528, "StreamingAssets/late/late_map1": 355264, "StreamingAssets/late/late_map10": 7176496, "StreamingAssets/late/late_map2": 5479616, "StreamingAssets/late/late_map3": 5806816, "StreamingAssets/late/late_map4": 6505456, "StreamingAssets/late/late_map5": 6704208, "StreamingAssets/late/late_map6": 6332544, "StreamingAssets/late/late_map7": 5840752, "StreamingAssets/late/late_map8": 5847824, "StreamingAssets/late/late_map9": 5973712, "StreamingAssets/late/late_mobs": 24342192, "StreamingAssets/late/late_mobs1": 8453184, "StreamingAssets/late/late_pupils": 35574080, "StreamingAssets/late/late_ui": 22269264};</script>
+    <script src="TemplateData/unxz.js"></script>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
   </head>
@@ -144,14 +149,28 @@
         updateBannerVisibility();
       }
 
-      var buildUrl = "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/Build";
-      var loaderUrl = buildUrl + "/UnityWebGLTest.loader.js";
+      var buildUrl = "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v12/Build";
+      // 29.12: программа собрана дважды: в новом формате (кадр считается быстрее) и в прежнем — для браузеров, которые новый не понимают
+      // (Safari до 16.4, Chrome до 91, Firefox до 100). Качается только одна. Проверка прежней: ?afold=1 в адресе.
+      function afNewWasm() {
+        var head = [0, 97, 115, 109, 1, 0, 0, 0], tests = [
+          [1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11],                              // расчёты по четыре числа
+          [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 6, 64, 25, 11, 11],                                              // ошибки
+          [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 5, 3, 1, 0, 1, 10, 14, 1, 12, 0, 65, 0, 65, 0, 65, 0, 252, 10, 0, 0, 11],        // копирование памяти
+          [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 12, 1, 10, 0, 67, 0, 0, 0, 0, 252, 0, 26, 11],                              // дробные в целые
+          [1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 10, 8, 1, 6, 0, 65, 0, 192, 26, 11]];                                            // знаки чисел
+        try { return typeof BigInt64Array !== 'undefined' && tests.every(function (t) { return WebAssembly.validate(new Uint8Array(head.concat(t))); }); }
+        catch (e) { return false; }
+      }
+      window.AFOldProgram = /[?&]afold=1/.test(location.search) || !afNewWasm();
+      function afFile(name) { return window.AFHasOld && window.AFOldProgram ? name.replace(/(\.(data|wasm|framework|loader)\b.*)$/, '-old$1') : name; }
+      var loaderUrl = buildUrl + "/" + afFile("UnityWebGLTest.loader.js");
       var config = {
         arguments: [],
-        dataUrl: buildUrl + "/UnityWebGLTest.data.unityweb",
-        frameworkUrl: buildUrl + "/UnityWebGLTest.framework.js.unityweb",
-        codeUrl: buildUrl + "/UnityWebGLTest.wasm.unityweb",
-        streamingAssetsUrl: "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/StreamingAssets",
+        dataUrl: buildUrl + "/" + afFile("UnityWebGLTest.data"),
+        frameworkUrl: buildUrl + "/" + afFile("UnityWebGLTest.framework.js"),
+        codeUrl: buildUrl + "/" + afFile("UnityWebGLTest.wasm"),
+        streamingAssetsUrl: "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v12/StreamingAssets",
         companyName: "DefaultCompany",
         productName: "AF",
         productVersion: "1.0",
@@ -159,7 +178,6 @@
         // 25.11: докачиваемые части (StreamingAssets/late — фоны, мобы, ученики) браузер теперь хранит у себя, как и основной
         // файл игры: при повторном запуске они берутся с устройства, а не качаются заново. Перед использованием сверяются
         // с сервером (must-revalidate), так что после обновления сборки старые не подставятся.
-        // 03.12: так же хранятся код игры (.wasm) и framework — при повторном запуске не качаются заново.
         cacheControl: function (url) {
           if (url.match(/\.data/) || url.match(/\.wasm/) || url.match(/\.framework/) || url.match(/\.bundle/) || url.indexOf("/late/") >= 0) return "must-revalidate";
           if (url.match(/\.mp4/) || url.match(/\.wav/)) return "immutable";
@@ -205,6 +223,25 @@
         canvas.style.height = h + "px";
       }
 
+      // 29.12: лёгкий запуск после вылета. На телефоне браузер может выкинуть вкладку, когда не хватает памяти. Пока игра на экране, раз в
+      // четыре секунды ставим отметку, а при обычном закрытии или сворачивании снимаем. Осталась свежая отметка — прошлый запуск оборвался:
+      // три дня запускаемся полегче (MobileRenderTuning.Light), потом пробуем снова в полную силу. Проверка: ?aflight=1 в адресе.
+      (function () {
+        window.AFLight = /[?&]aflight=1/.test(location.search);
+        if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) return;
+        function get(k) { try { return +(localStorage.getItem(k) || 0); } catch (e) { return 0; } }
+        function set(k, v) { try { if (v) localStorage.setItem(k, String(v)); else localStorage.removeItem(k); } catch (e) {} }
+        var last = get('AF.Run'), now = Date.now(), gone = false;
+        if (last && now - last >= 0 && now - last < 600000) set('AF.Light', now);
+        var light = get('AF.Light');
+        if (light && now - light < 3 * 86400000) window.AFLight = true; else if (light) set('AF.Light', 0);
+        function alive() { if (!gone && !document.hidden) set('AF.Run', Date.now()); }
+        alive(); setInterval(alive, 4000);
+        window.addEventListener('pagehide', function () { gone = true; set('AF.Run', 0); });
+        window.addEventListener('pageshow', function () { gone = false; alive(); });
+        document.addEventListener('visibilitychange', function () { if (document.hidden) set('AF.Run', 0); else alive(); });
+      })();
+
       if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
         // Mobile device style: fill the whole browser client area with the game canvas:
 
@@ -217,7 +254,7 @@
         // To lower canvas resolution on mobile devices to gain some
         // performance, uncomment the following line:
         // 21.11: на телефонах не рендерим больше чем в 1,5× — экраны с плотностью 3× иначе сильно тормозят.
-        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+        config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, window.AFLight ? 1.25 : 1.5);
 
 
       } else {
@@ -228,7 +265,9 @@
       }
 
       // 21.11: логотип на загрузке — по языку браузера (до SDK); русский для ru/be/kk/uk/uz.
-      if (!/^(ru|be|kk|uk|uz)/i.test(navigator.language || "ru")) document.body.classList.add("af-en");
+      // 28.12: на CrazyGames — по языку их сайта, а не браузера (см. afCrazyLogo).
+      if (window.AFPlatform === 'crazygames') afCrazyLogo();
+      else if (!/^(ru|be|kk|uk|uz)/i.test(navigator.language || "ru")) document.body.classList.add("af-en");
       document.querySelector("#unity-loading-bar").style.display = "block";
 
       // 21.11: долгий тап и правый клик не открывают меню браузера и не выделяют текст (требование Яндекс Игр).
@@ -245,7 +284,8 @@
       // 27.11: Пикабу Игры. Игра лежит на своём хостинге (GitHub Pages) и открывается во фрейме games.pikabu.ru.
       // Подключаем их SDK (PkbSDK) и даём игре тот же набор методов, что у SDK Яндекса (window.ysdk) — тогда
       // C#-часть и YandexSdk.jslib работают без изменений: реклама, облачное сохранение (sdk.storage, ключ af),
-      // «игра готова» (sdk.gameStarted). Лидерборда у Пикабу нет — Пантеон там только свой, без входа через Яндекс.
+      // «игра готова» (sdk.gameStarted). Своей таблицы лидеров у Пикабу нет: с 29.12 общий Пантеон хранит наша функция
+      // в Яндекс Облаке (исходник — Баланс/пантеон_пикабу), её адрес — в window.AFTop. Нет адреса — Пантеон только свой.
       // Язык по умолчанию — русский (требование площадки). Признак Пикабу: ?pikabu=1 в адресе или фрейм games.pikabu.ru.
       function afIsPikabu() {
         try {
@@ -256,11 +296,39 @@
         } catch (e) {}
         return false;
       }
+      // 30.12: реклама на загрузке — формат preloader Пикабу (баннер, пока игра качается). Правила площадки: только телефоны
+      // (isSupported), только до gameStarted, старт из-за неё не задерживать, музыку не включать, вторую рекламу следом не показывать.
+      // Игра качается одновременно с показом. Площадка молчит или отказала — грузимся как обычно. Баннер ещё открыт, а игра
+      // уже готова — полоса стоит без звука, пока его не закроют (не дольше 20 с, если площадка так и не ответит).
+      // Страницу перезагрузили мы сами (облако, сбой загрузки) — второй раз не показываем.
+      var afPreAd = { over: true, late: false, shownAt: 0, done: Promise.resolve() };
+      function afWithin(work, ms, value) { return Promise.race([work, new Promise(function (r) { setTimeout(function () { r(value); }, ms); })]); }
+      function afPreloaderAd(sdk) {
+        var a = sdk.ads && sdk.ads.preloader, again = false;
+        try { again = sessionStorage.getItem('AF.CloudReload') === '1' || +(sessionStorage.getItem('AF.LoadRetry') || 0) > 0; } catch (e) {}
+        if (!a || !a.isSupported || again || afPreAd.late) return;
+        afPreAd.over = false;
+        afPreAd.done = afWithin(Promise.resolve().then(function () { return a.canShow(); }), 2000, false).then(function (ok) {
+          if (!ok) { console.log('AF: реклама на загрузке сейчас не положена'); return; }
+          return a.show().then(function (r) {
+            if (r && r.rendered) afPreAd.shownAt = Date.now();
+            console.log('AF: реклама на загрузке — ' + (r && r.rendered ? 'показана и закрыта' : 'не показана, ' + ((r && r.reason) || 'UNKNOWN')));
+          });
+        }).catch(function (e) { console.warn('AF: реклама на загрузке — ошибка ' + ((e && e.message) || e)); }).then(function () { afPreAd.over = true; });
+      }
+      function afPreAdOver() { return afPreAd.over ? Promise.resolve() : afWithin(afPreAd.done, 20000); }
+      function afQuietForAd(unity) {
+        afPreAd.late = true;   // игра уже запускается — показ не начинаем
+        if (afPreAd.over) return Promise.resolve();
+        function mute(on) { try { unity.SendMessage('YandexSdk', 'OnPlatformMute', on); } catch (e) {} }
+        mute('1');
+        return afPreAdOver().then(function () { mute('0'); try { window.focus(); canvas.focus(); } catch (e) {} });
+      }
       function afPikabuAdapter(sdk) {
         window.pkbsdk = sdk;
         var player = {
           isAuthorized: function () { return true; },     // нет входа через Яндекс и кнопки «Войти» в Пантеоне
-          getUniqueID: function () { return ''; },
+          getUniqueID: function () { return (window.AFTop && sdk.player && sdk.player.id) || ''; },   // свои строки в общем Пантеоне
           getMode: function () { return 'lite'; },
           getData: function (keys) {
             var r = {};
@@ -280,7 +348,7 @@
         return {
           environment: { i18n: { lang: 'ru' }, payload: '' },
           features: {
-            LoadingAPI: { ready: function () { try { sdk.gameStarted(); } catch (e) { console.warn('Pikabu gameStarted failed', e); } } },
+            LoadingAPI: { ready: function () { afPreAdOver().then(function () { sdk.gameStarted(); }).catch(function (e) { console.warn('Pikabu gameStarted failed', e); }); } },
             GameplayAPI: { start: function () {}, stop: function () {} }
           },
           adv: {
@@ -305,7 +373,7 @@
             },
             showFullscreenAdv: function (o) {
               var cb = (o && o.callbacks) || {}, a = ad('fullscreen');
-              if (!a || !a.isSupported) { if (cb.onClose) cb.onClose(false); return; }
+              if (!a || !a.isSupported || Date.now() - afPreAd.shownAt < 180000) { if (cb.onClose) cb.onClose(false); return; }   // 30.12: 3 минуты после рекламы на загрузке
               a.canShow().then(function (ok) {
                 if (!ok) { if (cb.onClose) cb.onClose(false); return; }   // пауза 120 с между показами — правило Пикабу
                 if (cb.onOpen) cb.onOpen();
@@ -315,8 +383,23 @@
           },
           getPlayer: function () { return Promise.resolve(player); },
           leaderboards: {
-            setScore: function () { return Promise.resolve(); },
-            getEntries: function () { return Promise.resolve({ entries: [] }); }
+            // Результат подписывает сама площадка (getSignedData) — функция проверяет подпись, чужое имя не подставить.
+            setScore: function (name, score, extra) {
+              if (!window.AFTop) return Promise.resolve();
+              var p = sdk.player || {};
+              return Promise.resolve().then(function () { return p.getSignedData ? p.getSignedData() : ''; }).catch(function () { return ''; }).then(function (signed) {
+                return fetch(window.AFTop, { method: 'POST', body: JSON.stringify({ signed: signed || '', id: p.id || '', name: p.name || '', score: score, extra: extra || '' }) });
+              }).then(function (r) { if (!r.ok) throw new Error('Пантеон: ' + r.status); });
+            },
+            getEntries: function (name, o) {
+              if (!window.AFTop) return Promise.resolve({ entries: [] });
+              return fetch(window.AFTop, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('Пантеон: ' + r.status); return r.json(); }).then(function (list) {
+                // Строки с кодом test-… — наши проверки функции, игрокам их не показываем.
+                return { entries: ((list && list.entries) || []).filter(function (e) { return !/^test-/.test(e.id); }).slice(0, (o && o.quantityTop) || 50).map(function (e, i) {
+                  return { player: { uniqueID: e.id, publicName: e.name }, rank: i + 1, score: e.score, extraData: e.extra || '' };
+                }) };
+              });
+            }
           },
           auth: { openAuthDialog: function () { return Promise.reject('no auth on Pikabu'); } },
           serverTime: function () { return Date.now(); },
@@ -330,7 +413,7 @@
           s.src = 'https://games.pikabu.ru/sdk/sdk.js'; s.async = true;
           s.onload = function () {
             if (typeof PkbSDK === 'undefined') { resolve(null); return; }
-            PkbSDK.init().then(function (sdk) { window.ysdk = afPikabuAdapter(sdk); console.log('AF: SDK Пикабу подключён'); resolve(window.ysdk); })
+            PkbSDK.init().then(function (sdk) { window.ysdk = afPikabuAdapter(sdk); console.log('AF: SDK Пикабу подключён'); afPreloaderAd(sdk); resolve(window.ysdk); })
               .catch(function (e) { console.warn('Pikabu SDK init failed', e); resolve(null); });
           };
           s.onerror = function () { console.warn('Pikabu SDK script failed'); resolve(null); };
@@ -339,7 +422,109 @@
         return Promise.race([work, new Promise(function (r) { setTimeout(function () { r(null); }, 8000); })]);
       }
 
+      // 26.12: CrazyGames. Страницу для них готовит «AF → Сборка: 10»: ставит window.AFPlatform = 'crazygames' и подключает
+      // их SDK (v3) вместо /sdk.js. Игре, как и на Пикабу, отдаём тот же набор методов, что у SDK Яндекса (window.ysdk).
+      // SDK не ответил или адрес чужой — игра всё равно идёт, просто без рекламы и облака (sdk = null).
+      // 28.12: язык на CrazyGames. Главнее всего выбор самого игрока (флажки на экране выбора героя): игра хранит его у себя
+      // (AF.Language) и повторяет для этой страницы в localStorage (AF.Lang). Не выбирал — язык сайта CrazyGames: ru, ru-RU,
+      // ru_KZ — русский, любой другой и запуск без их SDK — английский. Язык браузера не учитывается.
+      function afCrazyChosen() { try { var l = localStorage.getItem('AF.Lang'); return l === 'ru' || l === 'en' ? l : ''; } catch (e) { return ''; } }
+      function afCrazySite(sdk) { try { return sdk && /^ru(?![a-z])/i.test(String(sdk.user.systemInfo.locale || '')) ? 'ru' : 'en'; } catch (e) { return 'en'; } }
+      function afCrazyEnglish() { return (afCrazyChosen() || (window.ysdk ? window.ysdk.environment.i18n.lang : 'en')) !== 'ru'; }
+      // Логотип на загрузке. Пока сайт не ответил, какой язык нужен, логотипа не видно (не дольше 1,5 с) — чтобы не мигал.
+      function afCrazyLogo() {
+        var logo = document.querySelector('#unity-logo'), known = window.ysdk || afCrazyChosen();
+        document.body.classList.toggle('af-en', afCrazyEnglish());
+        if (!logo) return;
+        logo.style.visibility = known ? '' : 'hidden';
+        if (!known) setTimeout(function () { logo.style.visibility = ''; }, 1500);
+      }
+      function afCrazyAdapter(sdk) {
+        var lang = afCrazySite(sdk);
+        function refocus() { try { window.focus(); var c = document.querySelector('#unity-canvas'); if (c) c.focus(); } catch (e) {} }
+        function game(method) { try { if (sdk) sdk.game[method](); } catch (e) { console.warn('CrazyGames ' + method + ' failed', e); } }
+        // Облако — их Data Module (включается в анкете игры). Не включён — методы бросают ошибку, живём на локальном сохранении.
+        var dataOff = !sdk;
+        function dataFailed(e) { dataOff = true; console.warn('AF: облако CrazyGames недоступно — ' + ((e && (e.code || e.message)) || e)); }
+        var player = {
+          isAuthorized: function () { return true; },     // своего входа нет, кнопка «Войти» в Пантеоне не нужна
+          getUniqueID: function () { return ''; },
+          getMode: function () { return 'lite'; },
+          getData: function (keys) {
+            var r = {};
+            if (!dataOff) try { (keys || ['af']).forEach(function (k) { var v = sdk.data.getItem(k); if (v) r[k] = JSON.parse(v); }); } catch (e) { dataFailed(e); }
+            return Promise.resolve(r);
+          },
+          setData: function (data) {
+            if (!dataOff) try { for (var k in data) if (Object.prototype.hasOwnProperty.call(data, k)) sdk.data.setItem(k, JSON.stringify(data[k])); } catch (e) { dataFailed(e); }
+            return Promise.resolve();
+          }
+        };
+        function ad(kind, o) {
+          var cb = (o && o.callbacks) || {}, rewarded = kind === 'rewarded', closed = false;
+          function finish(shown) {
+            if (closed) return; closed = true; refocus();
+            if (rewarded && shown && cb.onRewarded) cb.onRewarded();
+            if (cb.onClose) cb.onClose(shown);
+          }
+          function refuse(e) {
+            if (closed) return;
+            var code = String((e && (e.code || e.message)) || e || '');
+            if (!rewarded) { finish(false); return; }
+            // На проверочном этапе (Basic Launch) рекламу отключает сама площадка — код adsDisabled. Кнопка «за рекламу»,
+            // которая ничего не делает, для них повод отказать, поэтому награду даём без ролика.
+            if (!sdk || /adsDisabled/i.test(code)) { if (cb.onOpen) cb.onOpen(); finish(true); return; }
+            closed = true; refocus();
+            console.warn('AF: реклама CrazyGames не показана — ' + code);
+            try { if (window.afUnity) window.afUnity.SendMessage('YandexSdk', 'OnAdUnavailable', ''); } catch (x) {}
+            if (cb.onError) cb.onError(code);
+          }
+          if (!sdk) { setTimeout(refuse, 0); return; }
+          try { sdk.ad.requestAd(kind, { adStarted: function () { if (cb.onOpen) cb.onOpen(); }, adFinished: function () { finish(true); }, adError: refuse }); }
+          catch (e) { refuse(e); }
+        }
+        return {
+          environment: { i18n: { lang: lang }, payload: '' },
+          features: {
+            LoadingAPI: { ready: function () { game('loadingStop'); } },
+            GameplayAPI: { start: function () { game('gameplayStart'); }, stop: function () { game('gameplayStop'); } }
+          },
+          adv: {
+            showRewardedVideo: function (o) { ad('rewarded', o); },
+            showFullscreenAdv: function (o) { ad('midgame', o); }
+          },
+          getPlayer: function () { return Promise.resolve(player); },
+          leaderboards: {
+            setScore: function () { return Promise.resolve(); },
+            getEntries: function () { return Promise.resolve({ entries: [] }); }
+          },
+          auth: { openAuthDialog: function () { return Promise.reject('no auth on CrazyGames'); } },
+          serverTime: function () { return Date.now(); },
+          on: function () {}, off: function () {},
+          isCrazyGames: true
+        };
+      }
+      function afInitCrazy() {
+        var cg = window.CrazyGames && window.CrazyGames.SDK;
+        function use(sdk) { window.ysdk = afCrazyAdapter(sdk); afCrazyLogo(); return window.ysdk; }
+        if (!cg) { console.warn('CrazyGames SDK script failed'); return Promise.resolve(use(null)); }
+        var work = Promise.resolve().then(function () { return cg.init(); }).then(function () {
+          if (cg.environment === 'disabled') { console.warn('AF: CrazyGames SDK на этом адресе не работает — играем без него'); return use(null); }
+          try { cg.game.loadingStart(); } catch (e) {}
+          // Кнопка «без звука» на самой площадке.
+          window.AFPlatformMute = function () {
+            try { if (window.afUnity) window.afUnity.SendMessage('YandexSdk', 'OnPlatformMute', cg.game.settings.muteAudio ? '1' : '0'); } catch (e) {}
+          };
+          try { cg.game.addSettingsChangeListener(window.AFPlatformMute); } catch (e) {}
+          console.log('AF: SDK CrazyGames подключён (' + cg.environment + ')');
+          return use(cg);
+        }).catch(function (e) { console.warn('CrazyGames SDK init failed', e); return use(null); });
+        var timeout = new Promise(function (resolve) { setTimeout(function () { resolve(window.ysdk || use(null)); }, 9000); });
+        return Promise.race([work, timeout]);
+      }
+
       function afInitSdk() {
+        if (window.AFPlatform === 'crazygames') return afInitCrazy();
         if (typeof YaGames === "undefined") return afIsPikabu() ? afInitPikabu() : Promise.resolve(null);
         var init = YaGames.init().then(function (sdk) {
           window.ysdk = sdk;
@@ -389,6 +574,7 @@
         try { sessionStorage.removeItem('AF.LoadRetry'); } catch (e) {}
         var en = (navigator.language || '').toLowerCase().indexOf('ru') !== 0;
         try { if (window.ysdk && window.ysdk.environment && window.ysdk.environment.i18n) en = window.ysdk.environment.i18n.lang !== 'ru'; } catch (e) {}
+        if (window.AFPlatform === 'crazygames') en = afCrazyEnglish();
         var box = document.createElement("div");
         box.style.cssText = "position:fixed;inset:0;background:#100b08;color:#e8cc8b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;font:24px Georgia;z-index:20";
         var text = document.createElement("div");
@@ -647,13 +833,14 @@
           afSetBar(Math.min(progress / 0.9, 1) * 85);
           if (progress >= 0.9 && !afCreep)
             afCreep = setInterval(function () { afSetBar(afShown + (99 - afShown) * 0.04); afLastMove = Date.now(); }, 100);
-              }).then((unityInstance) => { if (window.AFDbgLoad) window.AFDbgLoad('Движок запущен:'); return afWaitCloud().then(afWaitBackgrounds).then(() => unityInstance); }).then((unityInstance) => {
+              }).then((unityInstance) => { if (window.AFDbgLoad) window.AFDbgLoad('Движок запущен:'); var afQuiet = afQuietForAd(unityInstance); return afWaitCloud().then(afWaitBackgrounds).then(() => afQuiet).then(() => unityInstance); }).then((unityInstance) => {
                 if (afCreep) clearInterval(afCreep);
                 afLoadDone = true;
                 try { sessionStorage.removeItem('AF.LoadRetry'); } catch (e) {}
                 afSetBar(100);
                 window.AFOverlayGone = true;   // 23.11: после этого облачное сохранение страницу уже не перезагружает
                 window.afUnity = unityInstance;
+                if (window.AFPlatformMute) window.AFPlatformMute();   // 26.12: площадка уже просила «без звука»
                 if (window.AFDbgLoad) { window.AFDbgLoad('Игра готова:'); if (window.AFFpsReset) window.AFFpsReset(); }   // 23.11: замер загрузки (afdebug=1)
                 // 22.11: экран после выхода. На телефоне вкладку скриптом закрыть нельзя — раньше игрок оставался
                 // на «мёртвом» экране. Теперь есть кнопка вернуться (перезагрузка страницы, прогресс уже сохранён).
@@ -662,8 +849,10 @@
                   closed.style.cssText = "position:fixed;inset:0;background:#100b08;color:#e8cc8b;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:24px;text-align:center;font:24px Georgia";
                   var text = document.createElement("div");
                   text.innerHTML = "ИГРА ЗАКРЫТА<br><span style='font-size:18px;opacity:.8'>Герой зарабатывает, пока вас нет. Вкладку можно закрыть.</span>";
+                  var cgEn = window.AFPlatform === 'crazygames' && afCrazyEnglish();   // 28.12: на языке игры
+                  if (cgEn) text.innerHTML = "GAME CLOSED<br><span style='font-size:18px;opacity:.8'>Your hero keeps earning while you are away. You can close this tab.</span>";
                   var back = document.createElement("button");
-                  back.textContent = "ВЕРНУТЬСЯ В ИГРУ";
+                  back.textContent = cgEn ? "BACK TO THE GAME" : "ВЕРНУТЬСЯ В ИГРУ";
                   back.style.cssText = "font:20px Georgia;color:#e8cc8b;background:#2a0905;border:2px solid #c5972f;border-radius:6px;padding:14px 34px;cursor:pointer";
                   back.onclick = function () { location.reload(); };
                   closed.appendChild(text); closed.appendChild(back);

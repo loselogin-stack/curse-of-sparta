@@ -6,8 +6,9 @@ html, body { padding: 0; margin: 0; width: 100%; height: 100%; overflow: hidden;
 .unity-mobile #unity-canvas { width: 100%; height: 100% }
 #unity-loading-bar { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: none }
 /* 21.11: вместо значка Unity — логотип игры и золотая полоска загрузки. */
-#unity-logo { width: min(520px, 80vw); height: min(180px, 28vw); margin: 0 auto; background: url('logo_ru.png') no-repeat center / contain }
-.af-en #unity-logo { background-image: url('logo_en.png') }
+/* 30.12: шлем на картинках стоит не посередине (в русской правее, в английской левее) — сдвигаем, чтобы он был ровно над серединой полоски. */
+#unity-logo { width: min(520px, 80vw); height: min(180px, 28vw); margin: 0 auto; background: url('logo_ru.webp') no-repeat center / contain; position: relative; left: calc(-1 * min(9.3px, 1.45vw)) }
+.af-en #unity-logo { background-image: url('logo_en.webp'); left: min(8.4px, 1.31vw) }
 #unity-progress-bar-empty { width: min(360px, 60vw); height: 10px; margin: 18px auto 0; background: rgba(16,11,8,.85); border: 1px solid #b8913f; border-radius: 6px; overflow: hidden }
 #unity-progress-bar-full { width: 0%; height: 100%; margin: 0; background: linear-gradient(180deg, #f6e0a8, #c9822a) }
 /* Подвал Unity (логотип, кнопка полного экрана) занимал 38px под холстом и выталкивал верх игры за окно. */
