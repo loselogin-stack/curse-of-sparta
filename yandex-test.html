@@ -99,7 +99,7 @@
     <!-- 21.11: SDK Яндекс Игр. На площадке /sdk.js отдаёт сам Яндекс; локально файла нет — игра работает без SDK. -->
     
     <!-- 29.12: файлы игры упакованы сильнее, чем умеют браузеры; сюда сборка (AfPackXz) вписывает их список и распаковщик unxz.js. -->
-    <script>window.AFHasOld = true; window.AFPacked = {"Build/UnityWebGLTest-old.data": 18525229, "Build/UnityWebGLTest-old.wasm": 21319785, "Build/UnityWebGLTest.data": 18525229, "Build/UnityWebGLTest.wasm": 21113603, "StreamingAssets/late/late_art": 2102880, "StreamingAssets/late/late_bg": 2948848, "StreamingAssets/late/late_hero0": 7437744, "StreamingAssets/late/late_hero1": 9993072, "StreamingAssets/late/late_hero2": 7251456, "StreamingAssets/late/late_main": 10178528, "StreamingAssets/late/late_map1": 355264, "StreamingAssets/late/late_map10": 7176496, "StreamingAssets/late/late_map2": 5479616, "StreamingAssets/late/late_map3": 5806816, "StreamingAssets/late/late_map4": 6505456, "StreamingAssets/late/late_map5": 6704208, "StreamingAssets/late/late_map6": 6332544, "StreamingAssets/late/late_map7": 5840752, "StreamingAssets/late/late_map8": 5847824, "StreamingAssets/late/late_map9": 5973712, "StreamingAssets/late/late_mobs": 24342192, "StreamingAssets/late/late_mobs1": 8453184, "StreamingAssets/late/late_pupils": 35574080, "StreamingAssets/late/late_ui": 22269264};</script>
+    <script>window.AFHasOld = true; window.AFPacked = {"Build/UnityWebGLTest-old.data": 18531621, "Build/UnityWebGLTest-old.wasm": 21322340, "Build/UnityWebGLTest.data": 18531621, "Build/UnityWebGLTest.wasm": 21116168, "StreamingAssets/late/late_art": 2102880, "StreamingAssets/late/late_bg": 2948848, "StreamingAssets/late/late_hero0": 7460064, "StreamingAssets/late/late_hero1": 10015392, "StreamingAssets/late/late_hero2": 7273776, "StreamingAssets/late/late_main": 10289296, "StreamingAssets/late/late_map1": 355264, "StreamingAssets/late/late_map10": 7176496, "StreamingAssets/late/late_map2": 5479616, "StreamingAssets/late/late_map3": 5806816, "StreamingAssets/late/late_map4": 6505456, "StreamingAssets/late/late_map5": 6704208, "StreamingAssets/late/late_map6": 6332544, "StreamingAssets/late/late_map7": 5840752, "StreamingAssets/late/late_map8": 5847824, "StreamingAssets/late/late_map9": 5973712, "StreamingAssets/late/late_mobs": 24342192, "StreamingAssets/late/late_mobs1": 8453184, "StreamingAssets/late/late_pupils": 35696784, "StreamingAssets/late/late_ui": 22291584};</script>
     <script src="TemplateData/unxz.js"></script>
     <link rel="shortcut icon" href="TemplateData/favicon.ico">
     <link rel="stylesheet" href="TemplateData/style.css">
@@ -149,7 +149,7 @@
         updateBannerVisibility();
       }
 
-      var buildUrl = "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v12/Build";
+      var buildUrl = "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v13/Build";
       // 29.12: программа собрана дважды: в новом формате (кадр считается быстрее) и в прежнем — для браузеров, которые новый не понимают
       // (Safari до 16.4, Chrome до 91, Firefox до 100). Качается только одна. Проверка прежней: ?afold=1 в адресе.
       function afNewWasm() {
@@ -170,7 +170,7 @@
         dataUrl: buildUrl + "/" + afFile("UnityWebGLTest.data"),
         frameworkUrl: buildUrl + "/" + afFile("UnityWebGLTest.framework.js"),
         codeUrl: buildUrl + "/" + afFile("UnityWebGLTest.wasm"),
-        streamingAssetsUrl: "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v12/StreamingAssets",
+        streamingAssetsUrl: "https://storage.yandexcloud.net/loselogin-games/curse-of-sparta/v13/StreamingAssets",
         companyName: "DefaultCompany",
         productName: "AF",
         productVersion: "1.0",
